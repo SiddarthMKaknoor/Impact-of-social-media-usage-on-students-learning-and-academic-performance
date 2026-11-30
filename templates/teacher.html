@@ -8,6 +8,44 @@
     <section class="panel form-panel"><p class="eyebrow">COURSE UPDATE</p><h2>Post an announcement</h2><form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Course<select name="course_id" required><option value="">Choose a course</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.code }} · {{ course.name }}</option>{% endfor %}</select></label><label>Announcement title<input name="title" maxlength="160" required placeholder="e.g. Reading for next week"></label><label>Message<textarea name="body" rows="4" maxlength="4000" required placeholder="Share an update with your students."></textarea></label><button class="button button-primary" type="submit">Publish announcement <i class="fa-solid fa-arrow-right"></i></button></form></section>
     <section class="panel teacher-questions"><div class="panel-heading"><div><p class="eyebrow">STUDENT DISCUSSIONS</p><h2>Questions to answer</h2></div><a class="small-link" href="{{ url_for('discussions') }}">All discussions <i class="fa-solid fa-arrow-right"></i></a></div>{% for discussion in discussions %}<a class="discussion-row" href="{{ url_for('discussion_detail', discussion_id=discussion.id) }}"><span class="discussion-subject">{{ discussion.subject[:2]|upper }}</span><span><small>{{ discussion.subject }}</small><strong>{{ discussion.title }}</strong><small>By {{ discussion.author.name if discussion.author else 'Former member' }} · {{ discussion.replies|length }} replies</small></span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>{% else %}<p class="empty-state">No open questions at the moment.</p>{% endfor %}</section>
     <section class="panel"><div class="panel-heading"><div><p class="eyebrow">RECENT UPDATES</p><h2>Your announcements</h2></div></div>{% for announcement in announcements %}<article class="announcement-row"><span class="announcement-mark"><i class="fa-solid fa-bullhorn"></i></span><div><small>{{ announcement.course.code }} · {{ announcement.created_at.strftime('%b %d') }}</small><h3>{{ announcement.title }}</h3><p>{{ announcement.body }}</p></div></article>{% else %}<p class="empty-state">Announcements you publish will appear here.</p>{% endfor %}</section>
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">ACADEMIC RESULTS</p><h2>Publish subject marks</h2></div></div>
+      <form method="post" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="academic_result">
+        <div class="form-row">
+          <label>Student<select name="student_id" required><option value="">Choose student</option>{% for student_id, summary in student_summaries.items() %}<option value="{{ summary.student.id }}">{{ summary.student.name }} ({{ summary.student.student_id or 'No ID' }})</option>{% endfor %}</select></label>
+          <label>Subject<select name="subject_id" required><option value="">Choose subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }} ({{ subject.code }})</option>{% endfor %}</select></label>
+        </div>
+        <label>Term<input name="term" maxlength="60" required placeholder="e.g. Semester 1"></label>
+        <div class="form-row">
+          <label>Internal marks<input name="internal_marks" type="number" min="0" step="0.1" required></label>
+          <label>Assignment marks<input name="assignment_marks" type="number" min="0" step="0.1" required></label>
+        </div>
+        <div class="form-row">
+          <label>Exam marks<input name="exam_marks" type="number" min="0" step="0.1" required></label>
+          <label>Maximum total marks<input name="max_marks" type="number" min="1" step="0.1" value="100" required></label>
+        </div>
+        <button class="button button-primary" type="submit">Publish result</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">ATTENDANCE</p><h2>Update attendance</h2></div></div>
+      <form method="post" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="attendance">
+        <label>Course<select name="course_id" required><option value="">Choose course</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></label>
+        <label>Student<select name="student_id" required><option value="">Choose student</option>{% for student_id, summary in student_summaries.items() %}<option value="{{ summary.student.id }}">{{ summary.student.name }}</option>{% endfor %}</select></label>
+        <div class="form-row">
+          <label>Date<input name="attendance_date" type="date" value="{{ today.isoformat() }}" required></label>
+          <label>Status<select name="present"><option value="yes">Present</option><option value="no">Absent</option></select></label>
+        </div>
+        <button class="button button-outline" type="submit">Save attendance</button>
+      </form>
+      {% if attendance_rows %}
+        <div class="admin-table-wrap" style="margin-top:18px"><table class="admin-table"><thead><tr><th>Student</th><th>Course</th><th>Date</th><th>Status</th></tr></thead><tbody>{% for row in attendance_rows %}<tr><td>{{ row.student.name }}</td><td>{{ row.course.code }}</td><td>{{ row.attendance_date.strftime('%b %d') }}</td><td>{{ 'Present' if row.present else 'Absent' }}</td></tr>{% endfor %}</tbody></table></div>
+      {% endif %}
+    </section>
   </div>
 </section>
 {% endblock %}

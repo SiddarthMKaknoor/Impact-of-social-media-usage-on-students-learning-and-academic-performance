@@ -9,6 +9,29 @@
     <section class="panel admin-course-panel"><div class="panel-heading"><div><p class="eyebrow">RESOURCE LIBRARY</p><h2>Manage uploaded materials</h2></div><a class="small-link" href="{{ url_for('materials') }}">Open library <i class="fa-solid fa-arrow-right"></i></a></div>{% for material in materials %}<div class="resource-admin-row"><span><strong>{{ material.title }}</strong><small>{{ material.original_filename }} · {{ material.access_count }} downloads</small></span><form method="post" action="{{ url_for('delete_material', material_id=material.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-danger button-small" type="submit"><i class="fa-solid fa-trash"></i> Remove</button></form></div>{% else %}<p class="empty-state">No study materials have been uploaded.</p>{% endfor %}</section>
     <section class="panel"><div class="panel-heading"><div><p class="eyebrow">INSTITUTION ACCESS</p><h2>Teacher verification</h2></div></div>{% for profile in pending_teacher_profiles %}<div class="resource-admin-row"><span><strong>{{ profile.user.name }}</strong><small>{{ profile.institution }} · {{ profile.teacher_id }} · {{ profile.department }}</small></span><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="verify_teacher"><input type="hidden" name="user_id" value="{{ profile.user_id }}"><button class="button button-primary button-small" type="submit">Verify</button></form></div>{% else %}<p class="empty-state">No teacher accounts are awaiting verification.</p>{% endfor %}</section>
     <section class="panel user-management"><div class="panel-heading"><div><p class="eyebrow">ACCOUNT DIRECTORY</p><h2>Manage users</h2></div></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Member</th><th>Role</th><th>Access</th><th>Update</th></tr></thead><tbody>{% for user in users %}<tr><td><strong>{{ user.name }}</strong><small>{{ user.email }}</small></td><td>{{ user.role }}</td><td>{{ 'Active' if user.active else 'Disabled' }}</td><td>{% if user.id != current_user.id %}<form method="post" class="user-edit-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="user"><input type="hidden" name="user_id" value="{{ user.id }}"><select name="role" aria-label="Role for {{ user.name }}"><option value="student" {{ 'selected' if user.role == 'student' else '' }}>Student</option>    <option value="teacher" {{ 'selected' if user.role == 'teacher' else '' }}>Teacher</option><option value="parent" {{ 'selected' if user.role == 'parent' else '' }}>Parent</option><option value="admin" {{ 'selected' if user.role == 'admin' else '' }}>Admin</option></select><select name="active" aria-label="Access for {{ user.name }}"><option value="yes" {{ 'selected' if user.active else '' }}>Active</option><option value="no" {{ 'selected' if not user.active else '' }}>Disabled</option></select><button class="icon-button" type="submit" aria-label="Save account settings"><i class="fa-solid fa-floppy-disk"></i></button></form>{% else %}<span class="muted-copy">You</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">ACADEMIC STRUCTURE</p><h2>Manage subjects</h2></div></div>
+      <form method="post" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="subject">
+        <label>Course<select name="course_id" required><option value="">Choose course</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></label>
+        <label>Subject name<input name="name" maxlength="120" required placeholder="Human Biology"></label>
+        <label>Subject code<input name="code" maxlength="30" required placeholder="BIO"></label>
+        <button class="button button-primary button-small" type="submit">Add subject</button>
+      </form>
+      {% for subject in subjects %}<div class="resource-admin-row"><span><strong>{{ subject.name }}</strong><small>{{ subject.course.code }} · {{ subject.code }}</small></span></div>{% else %}<p class="empty-state">No subjects have been created.</p>{% endfor %}
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">DIGITAL WELLBEING</p><h2>Screen-time limits</h2></div></div>
+      <form method="post" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="screen_limit">
+        <label>Student<select name="student_id"><option value="">Platform default</option>{% for student in students %}<option value="{{ student.id }}">{{ student.name }} ({{ student.student_id or 'No ID' }})</option>{% endfor %}</select></label>
+        <label>Daily social-media limit (minutes)<input name="daily_limit" type="number" min="1" max="1440" required value="180"></label>
+        <button class="button button-primary button-small" type="submit">Save limit</button>
+      </form>
+      {% for limit in screen_limits %}<div class="resource-admin-row"><span><strong>{{ limit.daily_social_media_minutes }} minutes</strong><small>{{ 'Platform default' if not limit.student_id else 'Student ID ' ~ limit.student_id }}</small></span></div>{% else %}<p class="empty-state">No limits configured.</p>{% endfor %}
+    </section>
   </div>
 </section>
 {% endblock %}

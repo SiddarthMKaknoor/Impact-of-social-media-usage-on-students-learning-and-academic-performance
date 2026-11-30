@@ -30,9 +30,12 @@ class SyncWorker(appContext: Context, params: WorkerParameters) :
 
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("educonnect", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("tracking_paused", false)) return Result.success()
         val baseUrl = prefs.getString("base_url", "") ?: ""
         val token = prefs.getString("api_token", "") ?: ""
-        if (baseUrl.isBlank() || token.isBlank()) return Result.success()
+        if (baseUrl.isBlank() || token.isBlank() || !baseUrl.startsWith("https://")) {
+            return Result.success()
+        }
 
         val calendar = Calendar.getInstance()
         val end = calendar.timeInMillis
@@ -50,10 +53,17 @@ class SyncWorker(appContext: Context, params: WorkerParameters) :
         val summaries = stats
             .filter { it.totalTimeInForeground > 0 }
             .map {
+                val appName = try {
+                    applicationContext.packageManager
+                        .getApplicationLabel(applicationContext.packageManager.getApplicationInfo(it.packageName, 0))
+                        .toString()
+                } catch (_: Exception) {
+                    it.packageName
+                }
                 UsageSummary(
                     recorded_on = java.time.LocalDate.now().toString(),
                     package_name = it.packageName,
-                    app_name = it.packageName,
+                app_name = appName,
                     category = categorize(it.packageName),
                     minutes = (it.totalTimeInForeground / 60000).toInt().coerceAtLeast(1)
                 )

@@ -26,6 +26,7 @@
       <label>Password<input name="password" type="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" minlength="{{ 10 if mode == 'register' else 1 }}" required placeholder="{{ 'At least 10 characters' if mode == 'register' else 'Your password' }}"></label>
       <button class="button button-primary button-full" type="submit">{{ 'Create student account' if mode == 'register' else 'Log in' }} <i class="fa-solid fa-arrow-right"></i></button>
     </form>
+    {% if mode == 'login' %}<p class="auth-switch"><a href="{{ url_for('forgot_password') }}">Forgot your password?</a></p>{% endif %}
     <p class="auth-switch">{{ 'Already registered?' if mode == 'register' else 'New to EduConnect?' }} <a href="{{ url_for('login' if mode == 'register' else 'register') }}">{{ 'Log in' if mode == 'register' else 'Create an account' }}</a></p>
     {% if mode == 'register' %}
       <p class="auth-switch">Register as <a href="{{ url_for('register', role='student') }}">Student</a> · <a href="{{ url_for('register', role='teacher') }}">Teacher</a> · <a href="{{ url_for('register', role='parent') }}">Parent</a></p>

@@ -6,7 +6,7 @@ import tempfile
 from werkzeug.security import generate_password_hash
 
 from app import create_app
-from models import Announcement, Assignment, AssignmentSubmission, ConsentRecord, Course, Discussion, Enrollment, MaterialAccess, ParentStudentRelationship, Quiz, QuizResult, Report, ScreenTimeRecord, StudyGoal, StudySession, StudyTask, StudyMaterial, TeacherProfile, UsageRecord, User, db
+from models import AcademicResult, Announcement, Assignment, AssignmentSubmission, Attendance, ConsentRecord, Course, Discussion, Enrollment, MaterialAccess, Notification, ParentStudentRelationship, Quiz, QuizResult, Report, ScreenTimeLimit, ScreenTimeRecord, StudyGoal, StudySession, StudyTask, StudyMaterial, Subject, TeacherProfile, UsageRecord, User, db
 
 
 class EduConnectTestCase(unittest.TestCase):
@@ -371,6 +371,89 @@ class EduConnectTestCase(unittest.TestCase):
         with self.app.app_context():
             submission = db.session.get(AssignmentSubmission, submission_id)
             self.assertEqual(submission.status, "submitted")
+
+    def test_teacher_publishes_academic_result_attendance_and_notification(self):
+        student_id = self.add_user("student@example.test", "student")
+        with self.app.app_context():
+            db.session.get(User, student_id).student_id = "S-100"
+            teacher_id = self.add_user("teacher@example.test", "teacher")
+            teacher = db.session.get(User, teacher_id)
+            db.session.add(TeacherProfile(
+                user_id=teacher.id,
+                institution="Demo College",
+                teacher_id="T-100",
+                department="Science",
+                subjects_handled="Biology",
+                verified=True,
+            ))
+            course = Course(name="Biology", code="BIO-201", teacher_id=teacher.id)
+            db.session.add(course)
+            db.session.flush()
+            subject = Subject(course_id=course.id, name="Human Biology", code="BIO")
+            db.session.add(subject)
+            db.session.add(Enrollment(user_id=student_id, course_id=course.id))
+            db.session.commit()
+            course_id = course.id
+            subject_id = subject.id
+
+        self.client.post("/login", data={
+            "email": "teacher@example.test",
+            "password": "AccountPass123",
+        })
+        response = self.client.post("/teacher", data={
+            "action": "academic_result",
+            "student_id": str(student_id),
+            "subject_id": str(subject_id),
+            "term": "Semester 1",
+            "internal_marks": "20",
+            "assignment_marks": "25",
+            "exam_marks": "45",
+            "max_marks": "100",
+        })
+        self.assertEqual(response.status_code, 302)
+        attendance = self.client.post("/teacher", data={
+            "action": "attendance",
+            "student_id": str(student_id),
+            "course_id": str(course_id),
+            "attendance_date": date.today().isoformat(),
+            "present": "yes",
+        })
+        self.assertEqual(attendance.status_code, 302)
+        with self.app.app_context():
+            result = AcademicResult.query.one()
+            self.assertEqual(result.total_marks, 90)
+            self.assertEqual(result.grade, "A+")
+            self.assertEqual(Attendance.query.one().present, True)
+            self.assertEqual(Notification.query.filter_by(user_id=student_id).one().title,
+                             "New academic result published")
+
+    def test_admin_manages_subject_and_screen_limit(self):
+        admin_id = self.add_user("admin@example.test", "admin")
+        with self.app.app_context():
+            db.session.add(Course(name="Biology", code="BIO-201"))
+            db.session.commit()
+            course_id = Course.query.one().id
+        self.client.post("/login", data={
+            "email": "admin@example.test",
+            "password": "AccountPass123",
+        })
+        subject_response = self.client.post("/admin", data={
+            "action": "subject",
+            "course_id": str(course_id),
+            "name": "Human Biology",
+            "code": "BIO",
+        })
+        limit_response = self.client.post("/admin", data={
+            "action": "screen_limit",
+            "student_id": "",
+            "daily_limit": "180",
+        })
+        self.assertEqual(subject_response.status_code, 302)
+        self.assertEqual(limit_response.status_code, 302)
+        with self.app.app_context():
+            self.assertEqual(Subject.query.one().code, "BIO")
+            self.assertEqual(ScreenTimeLimit.query.one().daily_social_media_minutes, 180)
+            self.assertIsNotNone(db.session.get(User, admin_id))
 
 
 if __name__ == "__main__":

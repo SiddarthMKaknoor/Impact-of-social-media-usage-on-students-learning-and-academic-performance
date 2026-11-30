@@ -28,6 +28,14 @@
           {% else %}
             <div><small>Screen-time sharing</small><strong>Consent not granted or no data available</strong></div>
           {% endif %}
+          {% set attendance = child_attendance.get(relationship.student_id, {}) %}
+          <div><small>Attendance</small><strong>{% if attendance.percentage is not none %}{{ attendance.percentage|round(1) }}% ({{ attendance.present }}/{{ attendance.total }}){% else %}No records{% endif %}</strong></div>
+          {% set academics = child_academics.get(relationship.student_id, []) %}
+          {% if academics %}
+            <div><small>Published results</small>{% for result in academics[:4] %}<strong>{{ result.subject.name }} · {{ result.percentage|round(1) }}% · {{ result.grade }}</strong>{% endfor %}</div>
+          {% else %}
+            <div><small>Published results</small><strong>No results published yet</strong></div>
+          {% endif %}
         {% endif %}
       </article>
     {% else %}

@@ -309,6 +309,85 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
 
 
+class Subject(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey("course.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = db.Column(db.String(120), nullable=False)
+    code = db.Column(db.String(30), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    course = db.relationship("Course")
+    __table_args__ = (db.UniqueConstraint("course_id", "code", name="uq_subject_course_code"),)
+
+
+class AcademicResult(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject_id = db.Column(db.Integer, db.ForeignKey("subject.id", ondelete="CASCADE"), nullable=False, index=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"))
+    term = db.Column(db.String(60), nullable=False)
+    internal_marks = db.Column(db.Float, nullable=False, default=0)
+    assignment_marks = db.Column(db.Float, nullable=False, default=0)
+    exam_marks = db.Column(db.Float, nullable=False, default=0)
+    max_marks = db.Column(db.Float, nullable=False, default=100)
+    published = db.Column(db.Boolean, nullable=False, default=True)
+    recorded_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    student = db.relationship("User", foreign_keys=[student_id])
+    subject = db.relationship("Subject")
+    teacher = db.relationship("User", foreign_keys=[teacher_id])
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "subject_id", "term", name="uq_academic_result"),
+        db.Index("ix_academic_result_student_term", "student_id", "term"),
+    )
+
+    @property
+    def total_marks(self):
+        return self.internal_marks + self.assignment_marks + self.exam_marks
+
+    @property
+    def percentage(self):
+        return (self.total_marks / self.max_marks * 100) if self.max_marks else 0
+
+    @property
+    def grade(self):
+        percentage = self.percentage
+        if percentage >= 90:
+            return "A+"
+        if percentage >= 80:
+            return "A"
+        if percentage >= 70:
+            return "B"
+        if percentage >= 60:
+            return "C"
+        if percentage >= 50:
+            return "D"
+        return "F"
+
+
+class Attendance(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_id = db.Column(db.Integer, db.ForeignKey("course.id", ondelete="CASCADE"), nullable=False, index=True)
+    attendance_date = db.Column(db.Date, nullable=False)
+    present = db.Column(db.Boolean, nullable=False, default=True)
+    recorded_by = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"))
+    recorded_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    student = db.relationship("User", foreign_keys=[student_id])
+    course = db.relationship("Course")
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "course_id", "attendance_date", name="uq_attendance_day"),
+        db.Index("ix_attendance_student_date", "student_id", "attendance_date"),
+    )
+
+
+class ScreenTimeLimit(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), index=True)
+    daily_social_media_minutes = db.Column(db.Integer, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    updated_by = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"))
+    __table_args__ = (db.UniqueConstraint("student_id", name="uq_screen_time_limit_student"),)
+
+
 class APIToken(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
